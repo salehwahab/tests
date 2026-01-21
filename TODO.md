@@ -53,8 +53,6 @@
 
 ### LOW PRIORITY
 
-- [ ] Add automatic model-task compatibility validation at runtime
-- [ ] Add warning when user selects incompatible model-task pair
 - [ ] Create visualization for label translation flow
 - [ ] Add unit tests for label translator
 
@@ -71,6 +69,8 @@
 - [x] Verified Text-Moderation + content_moderation_bells works
 - [x] Verified Granite-Guardian-38M + content_moderation_bells works (55.6% compression, score 1.0)
 - [x] Identified HF API limitations for Llama-Guard and GPT-Safeguard models
+- [x] Added automatic model-task compatibility validation at runtime (2026-01-21)
+- [x] Added warning when user selects incompatible model-task pair (2026-01-21)
 
 
 ## ============================================================================
