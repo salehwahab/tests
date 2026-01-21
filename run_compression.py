@@ -15,7 +15,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from config import (
     PCITLConfig, OptimizationConfig, TeacherConfig, OutputConfig,
-    MODEL_SPECS, TASK_CONFIGS
+    MODEL_SPECS, TASK_CONFIGS, is_compatible, get_compatible_models,
+    get_compatible_tasks
 )
 from models import ModelManager
 from tasks import get_task, list_tasks, load_task_data
@@ -334,13 +335,55 @@ def main():
     logger.info(f"Running {len(tasks)} task(s) on {len(models)} model(s)")
     logger.info(f"Tasks: {tasks}")
     logger.info(f"Models: {models}")
-    
-    # Run experiments
+
+    # Validate model-task compatibility
+    logger.info("\nValidating model-task compatibility...")
+    valid_pairs = []
+    incompatible_pairs = []
+
+    for task_name in tasks:
+        for model_name in models:
+            if is_compatible(model_name, task_name):
+                valid_pairs.append((task_name, model_name))
+                logger.debug(f"  ✓ {model_name} + {task_name}: Compatible")
+            else:
+                incompatible_pairs.append((task_name, model_name))
+                compatible_models = get_compatible_models(task_name)
+                logger.warning(
+                    f"  ✗ {model_name} + {task_name}: INCOMPATIBLE\n"
+                    f"    Compatible models for {task_name}: {', '.join(compatible_models) if compatible_models else 'None'}"
+                )
+
+    # Report validation results
+    if incompatible_pairs:
+        logger.warning(f"\n⚠️  Found {len(incompatible_pairs)} incompatible model-task pair(s)")
+        logger.warning("These pairs will be skipped automatically.\n")
+
+    if not valid_pairs:
+        logger.error("❌ No valid model-task pairs to run!")
+        logger.error("\nSuggestions:")
+        for task_name in tasks:
+            compatible_models = get_compatible_models(task_name)
+            if compatible_models:
+                logger.error(f"  - For task '{task_name}', use one of: {', '.join(compatible_models)}")
+        for model_name in models:
+            compatible_tasks = get_compatible_tasks(model_name)
+            if compatible_tasks:
+                logger.error(f"  - For model '{model_name}', use one of: {', '.join(compatible_tasks)}")
+        return 1
+
+    logger.info(f"✓ {len(valid_pairs)} valid model-task pair(s) will be executed\n")
+
+    # Run experiments (only on valid pairs)
     all_results = {}
-    
+
     for task_name in tasks:
         all_results[task_name] = {}
         for model_name in models:
+            # Skip incompatible pairs
+            if not is_compatible(model_name, task_name):
+                logger.debug(f"Skipping incompatible pair: {model_name} + {task_name}")
+                continue
             result = run_single_experiment(
                 task_name=task_name,
                 model_name=model_name,
