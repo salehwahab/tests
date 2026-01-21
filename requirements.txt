@@ -1,0 +1,26 @@
+# Core ML
+torch>=2.0.0
+transformers>=4.35.0
+accelerate>=0.25.0
+
+# OpenAI Teacher
+openai>=1.0.0
+
+# Data handling
+pandas>=2.0.0
+datasets>=2.14.0
+jsonschema>=4.19.0
+huggingface_hub>=0.20.0
+
+# Utilities
+tqdm>=4.66.0
+pyyaml>=6.0.0
+python-dotenv>=1.0.0
+
+# Visualization
+matplotlib>=3.8.0
+seaborn>=0.13.0
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
