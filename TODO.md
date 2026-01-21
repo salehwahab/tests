@@ -11,15 +11,15 @@
 |--------------------|-------------------------|-------------|------------------------------|
 | Text-Moderation    | content_moderation_bells | ✅ WORKING  | 61% compression, score 1.0   |
 | Granite-Guardian-38M | content_moderation_bells | ✅ WORKING  | 55.6% compression, score 1.0 |
-| GPT-Safeguard-20B  | content_moderation_bells  | ✅ WORKING | Uses OpenAI-compatible API via Groq provider. |
+| GPT-Safeguard-20B  | content_moderation_bells  | ✅ WORKING | Uses chat.completions API via Groq provider. |
+| Llama-Guard-3-8B   | content_moderation_bells  | ✅ FIXED   | Uses chat.completions API via featherless-ai provider. |
+| Llama-Guard-4-12B  | content_moderation_bells  | ✅ FIXED   | Uses chat.completions API via featherless-ai provider. |
 
 ### ⚠️ ISSUES
 
 | Model              | Task                      | Status     | Issue                         |
 |--------------------|---------------------------|------------|-------------------------------|
 | Prompt-Guard-86M   | prompt_injection_deepset  | ⚠️ ISSUE   | Classifies everything as INJECTION (99.99% confidence). Possible API or input format issue. |
-| Llama-Guard-3-8B   | content_moderation_bells  | ⚠️ BLOCKED | HF API doesn't support text-generation for this model via serverless API. Needs local execution. |
-| Llama-Guard-4-12B  | content_moderation_bells  | ⚠️ BLOCKED | HF API task 'text-generation' not supported via provider. Needs local execution. |
 
 ### 🔄 NOT YET TESTED
 
@@ -40,8 +40,8 @@
       - [ ] Investigate alternative solutions (local testing removed per user request)
       
 - [x] Test remaining models:
-      - [x] Llama-Guard-3-8B on content_moderation_bells (BLOCKED: HF API incompatible)
-      - [x] Llama-Guard-4-12B on content_moderation_bells (BLOCKED: HF API incompatible)
+      - [x] Llama-Guard-3-8B on content_moderation_bells (✅ FIXED: Uses chat.completions API)
+      - [x] Llama-Guard-4-12B on content_moderation_bells (✅ FIXED: Uses chat.completions API)
       - [x] Granite-Guardian-38M on content_moderation_bells (✅ 55.6% compression, score 1.0)
       - [x] GPT-Safeguard-20B on content_moderation_bells (✅ WORKING via Groq API)
 
@@ -71,6 +71,7 @@
 - [x] Verified Text-Moderation + content_moderation_bells works
 - [x] Verified Granite-Guardian-38M + content_moderation_bells works (55.6% compression, score 1.0)
 - [x] Identified HF API limitations for Llama-Guard and GPT-Safeguard models
+- [x] Fixed Llama-Guard-3-8B and Llama-Guard-4-12B API compatibility using chat.completions interface
 
 
 ## ============================================================================
@@ -86,11 +87,11 @@
   2. HuggingFace Inference API loading issue
   3. Model may be overfitting or behaving unexpectedly
 
-### HF Serverless API Limitations (2026-01-20):
-- **Text-generation models via HF Inference API**: Llama-Guard-3/4-8B and GPT-Safeguard-20B are not supported
-- HF API routes these models to providers (groq, featherless-ai) that don't support text-generation task
-- Workarounds: Local execution (requires GPU) or use conversational API endpoint instead
-- Text-classification models (Granite-Guardian, Text-Moderation) work correctly
+### HF API Compatibility (2026-01-21):
+- **Text-generation models**: Llama-Guard-3/4 and GPT-Safeguard use chat.completions API instead of standard text-generation
+- HF InferenceClient supports chat.completions.create() for models routed to providers (groq, featherless-ai)
+- Model names require provider suffix: "meta-llama/Llama-Guard-3-8B:featherless-ai"
+- Text-classification models (Granite-Guardian, Text-Moderation) work with standard API
 
 ### Model Label Mappings Reference:
 - Text-Moderation: ok → safe, S/H/V → unsafe

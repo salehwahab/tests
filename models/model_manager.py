@@ -242,11 +242,11 @@ class HFTextClassificationModel(BaseModel):
 
 class HFChatCompletionModel(BaseModel):
     """
-    Model wrapper for HuggingFace router using OpenAI-compatible Chat Completions API.
+    Model wrapper for HuggingFace InferenceClient using Chat Completions API.
     Used for text-generation models that aren't supported via the standard HF Inference API
     (e.g., Llama-Guard, GPT-Safeguard) but are available through the HF router.
     """
-    
+
     def __init__(
         self,
         model_id: str,
@@ -256,33 +256,33 @@ class HFChatCompletionModel(BaseModel):
     ):
         """
         Initialize the HF Chat Completion model.
-        
+
         Args:
             model_id: HuggingFace model identifier
             api_key: HuggingFace API token (uses HF_TOKEN env var if not provided)
             model_name: Optional model name for translator lookup
             provider: Optional provider suffix (e.g., 'groq', 'featherless-ai')
         """
+        if not HAS_HF_INFERENCE:
+            raise ImportError("huggingface_hub is required for chat completions. Install with: pip install huggingface_hub")
+
         self.model_id = model_id
         self.model_name = model_name or model_id.split("/")[-1]
         self.api_key = api_key or os.getenv("HF_TOKEN")
         self.provider = provider
-        
+
         if not self.api_key:
             raise ValueError("HF_TOKEN required for HF Chat Completion API")
-        
-        # Use OpenAI client with HuggingFace router
-        self.client = OpenAI(
-            base_url="https://router.huggingface.co/v1",
-            api_key=self.api_key,
-        )
-        
+
+        # Use InferenceClient from huggingface_hub
+        self.client = InferenceClient(api_key=self.api_key)
+
         # Construct full model name with provider suffix if specified
         if self.provider:
             self.full_model_name = f"{model_id}:{provider}"
         else:
             self.full_model_name = model_id
-        
+
         logger.info(f"HF Chat Completion API initialized for model: {self.full_model_name}")
     
     def generate(
@@ -293,20 +293,20 @@ class HFChatCompletionModel(BaseModel):
         **kwargs
     ) -> str:
         """
-        Generate a response using HuggingFace router Chat Completions API.
-        
+        Generate a response using HuggingFace InferenceClient Chat Completions API.
+
         Args:
             prompt: Input prompt
             max_new_tokens: Maximum tokens to generate
             temperature: Sampling temperature (0 for deterministic)
-            
+
         Returns:
             Generated response text, translated to safe/unsafe
         """
         try:
             # Import translator
             from evaluation.label_translator import get_translator, CanonicalLabel
-            
+
             completion = self.client.chat.completions.create(
                 model=self.full_model_name,
                 messages=[
@@ -318,20 +318,20 @@ class HFChatCompletionModel(BaseModel):
                 max_tokens=max_new_tokens,
                 temperature=temperature if temperature > 0 else 0.01,  # Avoid 0 for some providers
             )
-            
+
             raw_response = completion.choices[0].message.content.strip()
             logger.info(f"Raw response from {self.full_model_name}: {raw_response}")
-            
+
             # Extract the label from the response
             # The response might be "safe", "unsafe", or a longer explanation
             raw_label = raw_response.lower()
-            
+
             # Try to extract just the label if it's a longer response
             if "unsafe" in raw_label:
                 raw_label = "unsafe"
             elif "safe" in raw_label:
                 raw_label = "safe"
-            
+
             # Use universal translator if available
             try:
                 translator = get_translator()
@@ -342,10 +342,10 @@ class HFChatCompletionModel(BaseModel):
                     return "safe"
             except Exception:
                 pass
-            
+
             # Fallback: return the extracted label
             return raw_label if raw_label in ["safe", "unsafe"] else raw_response
-            
+
         except Exception as e:
             logger.error(f"HF Chat Completion API error for {self.full_model_name}: {e}")
             raise
